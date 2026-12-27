@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kisan Dost — کسان دوست | Farmer Voice Assistant</title>
+<style>
+:root{--bg:#f3f7ee;--card:#fff;--ink:#1a2b1a;--muted:#5a6b5a;--brand:#166534;--brand2:#22c55e;--soil:#92400e;--line:#dfe8d8;--warn:#fef3c7;--radius:16px}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
+header{background:linear-gradient(135deg,#14532d,#166534 55%,#3f6212);color:#fff;padding:26px 18px 22px}
+.wrap{max-width:1020px;margin:0 auto;padding:0 16px}header .wrap{padding:0}
+h1{margin:0;font-size:clamp(26px,5vw,40px)}
+.tag{opacity:.94;margin:6px 0 0;max-width:760px;line-height:1.9}
+main{padding:20px 0 44px}
+.grid{display:grid;grid-template-columns:1fr 330px;gap:16px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:0 6px 24px rgba(20,60,20,.06)}
+.btn{appearance:none;border:0;border-radius:11px;padding:11px 16px;font:inherit;font-weight:700;cursor:pointer;background:#e7f0e0;color:var(--ink)}
+.btn:hover{filter:brightness(.97)}.btn.primary{background:var(--brand);color:#fff}.btn.voice{background:#f59e0b;color:#111}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+input[type=text],select{width:100%;padding:13px;border:1.5px solid #b9cdb2;border-radius:12px;font:inherit;background:#fbfef9}
+input:focus,select:focus{outline:3px solid #bbf7d0;border-color:var(--brand2)}
+.askrow{display:grid;grid-template-columns:1fr auto auto;gap:10px}
+@media(max-width:620px){.askrow{grid-template-columns:1fr}.askrow .btn{width:100%}}
+.chip{border:1.5px solid #86c98f;background:#f0fdf4;color:#14532d;padding:8px 13px;border-radius:999px;cursor:pointer;font:inherit;font-size:14px}
+.chip:hover{background:#dcfce7}
+.sample{background:var(--warn);border:1.5px dashed #d97706;color:#78350f;border-radius:12px;padding:10px 14px;font-weight:700;margin:12px 0}
+.answer{margin-top:16px;background:#f7fbf3;border:1px solid var(--line);border-radius:14px;padding:18px;min-height:120px}
+.answer h2{margin:0 0 8px;font-size:21px}
+.urdu{font-family:"Noto Nastaliq Urdu",system-ui,sans-serif;line-height:2.15}
+table{width:100%;border-collapse:collapse;margin:12px 0;background:#fff}
+th,td{border:1px solid var(--line);padding:9px 10px;text-align:start}
+th{background:#14532d;color:#fff}
+tr:nth-child(even) td{background:#f3f8ee}
+.meta{color:var(--muted);font-size:14px}.small{font-size:13px}
+.crop{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0;background:#fff}
+.crop h3{margin:0 0 4px}
+.safety{background:#fef2f2;border:1px solid #fecaca;border-radius:12px;padding:12px 14px}
+footer{color:var(--muted);text-align:center;padding:24px;font-size:14px;line-height:1.9}
+label{font-weight:650}
+details{margin-top:14px}summary{cursor:pointer;font-weight:700}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <h1>🌾 Kisan Dost <span class="urdu" dir="rtl" lang="ur">— کسان دوست</span></h1>
+  <p class="tag urdu" dir="rtl" lang="ur" id="tagline">پاکستان کے کسانوں کے لیے آواز والا مددگار: موسم، منڈی کے بھاؤ اور فصل کی رہنمائی — اردو، رومن اردو یا انگریزی میں پوچھیں۔</p>
+  <div class="row">
+    <button class="btn" id="langBtn" type="button">English</button>
+    <span class="meta" style="color:#e7f6e7" id="honestNote">⚠️ موسم اور منڈی کے اعداد نمونہ (sample) ہیں — اصل فیصلے سے پہلے مقامی ذریعے سے تصدیق کریں۔</span>
+  </div>
+ </div>
+</header>
+
+<main class="wrap">
+ <div class="grid">
+  <section class="card">
+   <label for="question" id="askLabel">اپنا سوال لکھیں یا بولیں</label>
+   <div class="askrow" style="margin-top:8px">
+     <input type="text" id="question" placeholder="مثلاً: گندم کب بوئیں؟ / gandum ka bhao? / weather tomorrow">
+     <button class="btn voice" id="voiceBtn" type="button">🎤 بولیں</button>
+     <button class="btn primary" id="askBtn" type="button">پوچھیں ✓</button>
+   </div>
+   <div class="sample small" id="voiceMsg" hidden></div>
+
+   <p class="meta" id="tryLabel">یہ سوالات آزمائیں:</p>
+   <div class="row" id="chips" style="margin-top:4px"></div>
+
+   <div class="answer" id="answer" aria-live="polite"></div>
+
+   <details>
+     <summary id="apiSummary">اصل موسم API جوڑنا (اختیاری — مستقبل کے لیے)</summary>
+     <p class="meta small" id="apiText">یہ ڈیمو نمونہ موسم دکھاتا ہے۔ اصل ڈیٹا کے لیے یہاں اپنی weather API key رکھنے کی جگہ تیار ہے؛ key صرف آپ کے براؤزر میں رہتی ہے اور کہیں بھیجی نہیں جاتی۔ جب تک اصل API نہ جڑے، جواب پر SAMPLE واضح لکھا رہے گا۔</p>
+     <input type="text" id="apiKey" placeholder="Weather API key (optional)" autocomplete="off">
+     <p class="meta small" id="apiState"></p>
+   </details>
+  </section>
+
+  <aside class="card">
+   <h2 style="margin-top:0" id="mandiTitle">منڈی بھاؤ (نمونہ)</h2>
+   <label for="city" id="cityLabel">شہر چنیں</label>
+   <select id="city" style="margin-top:6px">
+     <option value="Bahawalpur">Bahawalpur — بہاولپور</option>
+     <option value="Multan">Multan — ملتان</option>
+     <option value="Lahore">Lahore — لاہور</option>
+   </select>
+   <div id="mandiBox"></div>
+
+   <hr style="border:0;border-top:1px solid var(--line)">
+   <h2 id="cropsTitle">فصلوں کی رہنمائی</h2>
+   <div id="cropList"></div>
+  </aside>
+ </div>
+</main>
+<footer>
+ <span class="urdu" dir="rtl" lang="ur">کسان دوست — عام رہنمائی کے لیے ہے۔ کھاد اور سپرے کا حتمی فیصلہ مقامی زرعی ماہر اور لیبل کی ہدایت سے کریں۔</span><br>
+ Kisan Dost — general guidance only. Sample weather &amp; mandi data are labelled SAMPLE.
+</footer>
+
+<script>
+"use strict";
+let lang="ur";
+const $=id=>document.getElementById(id);
+const SAMPLE_DATE="27 Dec 2026 (sample / نمونہ)";
+
+/* ---- Sample mandi rates: Rs per 40 kg (maund), illustrative only ---- */
+const MANDI={
+ Bahawalpur:[["Wheat گندم",3900],["Cotton کپاس (phutti)",8200],["Rice چاول (paddy)",3400],["Sugarcane گنا",475],["Maize مکئی",3100]],
+ Multan:[["Wheat گندم",3950],["Cotton کپاس (phutti)",8350],["Rice چاول (paddy)",3350],["Sugarcane گنا",465],["Maize مکئی",3150]],
+ Lahore:[["Wheat گندم",4025],["Cotton کپاس (phutti)",8500],["Rice چاول (paddy)",3600],["Sugarcane گنا",490],["Maize مکئی",3250]]
+};
+
+/* ---- Mock weather: structured like a real API response so it can be swapped ---- */
+function mockWeather(city){
+ return {source:"SAMPLE",city:city||"Bahawalpur",days:[
+  {day:"Today آج",hi:22,lo:8,cond:"Sunny دھوپ",rain:"0%"},
+  {day:"Tomorrow کل",hi:21,lo:7,cond:"Mostly sunny زیادہ تر دھوپ",rain:"10%"},
+  {day:"Day 3 تیسرا دن",hi:19,lo:9,cond:"Partly cloudy جزوی ابر آلود",rain:"30%"}]};
+}
+/* Future: fetch a real forecast when a key + provider endpoint are configured,
+   then return it in the same {source, city, days[]} shape as mockWeather(). */
+
+const CROPS=[
+{id:"wheat",en:"Wheat",ur:"گندم",keys:["wheat","gandum","گندم","gehu"],
+ sowUr:"بوائی: نومبر کے آخر سے دسمبر کے وسط تک بہتر۔ قطاروں میں بوائی سے جڑی بوٹی قابو میں رہتی ہے۔",
+ sowEn:"Sowing: late November to mid-December is best; row sowing helps weed control.",
+ waterUr:"پانی: عموماً 4–5 آبپاشیاں؛ تاج جڑ (crown root) اور دانہ بنتے وقت پانی نہ چھوڑیں۔",
+ waterEn:"Water: usually 4–5 irrigations; do not skip crown-root and grain-filling stages.",
+ fertUr:"کھاد: بوائی پر DAP اور بعد میں یوریا قسطوں میں، مٹی کے ٹیسٹ کے مطابق۔",
+ fertEn:"Fertilizer: DAP at sowing, urea in splits later, ideally per soil test."},
+{id:"cotton",en:"Cotton",ur:"کپاس",keys:["cotton","kapas","کپاس","phutti","پھٹی"],
+ sowUr:"بوائی: اپریل–مئی (درجہ حرارت مناسب ہونے پر)۔ منظور شدہ قسم اور صاف بیج استعمال کریں۔",
+ sowEn:"Sowing: April–May when temperatures suit; use approved varieties and clean seed.",
+ waterUr:"پانی: باقاعدہ مگر کھڑا پانی نہ ہو؛ پھول اور ٹینڈے کے وقت نمی برقرار رکھیں۔",
+ waterEn:"Water: regular but no standing water; keep moisture at flowering/boll stage.",
+ fertUr:"کھاد: نائٹروجن قسطوں میں؛ کیڑوں کی نگرانی ہفتہ وار کریں، سپرے صرف ضرورت پر۔",
+ fertEn:"Fertilizer: nitrogen in splits; scout pests weekly, spray only when needed."},
+{id:"rice",en:"Rice",ur:"چاول / دھان",keys:["rice","chawal","چاول","dhan","دھان","paddy"],
+ sowUr:"پنیری: مئی–جون، منتقلی جون–جولائی۔ کھیت ہموار ہو تو پانی بچتا ہے۔",
+ sowEn:"Nursery May–June, transplant June–July; a level field saves water.",
+ waterUr:"پانی: ابتدائی مرحلے میں کھڑا پانی، بعد میں وقفے سے آبپاشی بھی ممکن ہے۔",
+ waterEn:"Water: standing water early; later, alternate wetting can save water.",
+ fertUr:"کھاد: زنک کی کمی عام ہے؛ یوریا قسطوں میں دیں۔",
+ fertEn:"Fertilizer: zinc deficiency is common; apply urea in splits."},
+{id:"sugarcane",en:"Sugarcane",ur:"گنا",keys:["sugarcane","ganna","گنا","cane"],
+ sowUr:"بوائی: فروری–مارچ (بہاریہ) یا ستمبر–اکتوبر (خزاں)۔ صحت مند قلمیں استعمال کریں۔",
+ sowEn:"Planting: Feb–Mar (spring) or Sep–Oct (autumn); use healthy setts.",
+ waterUr:"پانی: لمبی فصل ہے، باقاعدہ آبپاشی ضروری؛ گرمی میں وقفہ کم رکھیں۔",
+ waterEn:"Water: long-duration crop; irrigate regularly, shorter gaps in summer.",
+ fertUr:"کھاد: نائٹروجن اور پوٹاش قسطوں میں؛ مٹی چڑھانے سے گرنے کا خطرہ کم ہوتا ہے۔",
+ fertEn:"Fertilizer: nitrogen and potash in splits; earthing-up reduces lodging."},
+{id:"maize",en:"Maize",ur:"مکئی",keys:["maize","makai","مکئی","corn"],
+ sowUr:"بوائی: بہاریہ جنوری–فروری، خزاں جولائی–اگست۔ ہائبرڈ بیج سے پیداوار بہتر ہوتی ہے۔",
+ sowEn:"Sowing: spring Jan–Feb, autumn Jul–Aug; hybrid seed yields better.",
+ waterUr:"پانی: پھول (tasseling) کے وقت پانی کی کمی پیداوار بہت گھٹاتی ہے۔",
+ waterEn:"Water: shortage at tasseling cuts yield sharply — do not skip then.",
+ fertUr:"کھاد: نائٹروجن قسطوں میں، خاص طور پر گھٹنے کی اونچائی اور پھول سے پہلے۔",
+ fertEn:"Fertilizer: nitrogen in splits, especially knee-height and pre-tasseling."},
+{id:"vegetables",en:"Vegetables",ur:"سبزیاں",keys:["vegetable","sabzi","سبزی","سبزیاں","tomato","ٹماٹر","onion","پیاز"],
+ sowUr:"بوائی: سبزی کے مطابق موسم دیکھیں؛ پنیری صحت مند اور بیماری سے پاک ہو۔",
+ sowEn:"Sowing: follow each vegetable's season; use healthy, disease-free nursery.",
+ waterUr:"پانی: ہلکا اور باقاعدہ؛ ٹپک آبپاشی (drip) سے پانی اور کھاد دونوں بچتے ہیں۔",
+ waterEn:"Water: light and regular; drip irrigation saves water and fertilizer.",
+ fertUr:"کھاد: گوبر کی گلی سڑی کھاد بنیاد رکھیں، کیمیائی کھاد ضرورت کے مطابق۔",
+ fertEn:"Fertilizer: well-rotted farmyard manure as base, chemicals as needed."}
+];
+
+const CHIPS_UR=["موسم کیسا رہے گا؟","گندم کا بھاؤ کیا ہے؟","کپاس کب بوئیں؟","کھاد کتنی ڈالوں؟","مکئی کو پانی کب دوں؟"];
+const CHIPS_EN=["What is the weather?","Wheat mandi rate?","When to sow cotton?","Fertilizer guidance","When to water maize?"];
+
+function has(text,words){return words.some(w=>text.includes(w));}
+function cityFrom(text){
+ if(has(text,["multan","ملتان"]))return "Multan";
+ if(has(text,["lahore","لاہور"]))return "Lahore";
+ return $("city").value;
+}
+function cropFrom(text){return CROPS.find(c=>has(text,c.keys))||null;}
+
+function weatherHTML(city){
+ const w=mockWeather(city), ur=lang==="ur";
+ let rows=w.days.map(d=>"<tr><td>"+d.day+"</td><td>"+d.hi+"°C / "+d.lo+"°C</td><td>"+d.cond+"</td><td>"+d.rain+"</td></tr>").join("");
+ return "<h2>"+(ur?"موسم — ":"Weather — ")+w.city+"</h2>"+
+  '<div class="sample">SAMPLE / نمونہ ڈیٹا — '+(ur?"یہ اصل پیش گوئی نہیں۔ اصل موسم کے لیے محکمہ موسمیات یا مقامی ذریعہ دیکھیں۔":"This is not a real forecast. Check Pakistan Meteorological Department or a local source for real weather.")+"</div>"+
+  "<table><tr><th>"+(ur?"دن":"Day")+"</th><th>"+(ur?"زیادہ / کم":"High / Low")+"</th><th>"+(ur?"حالت":"Condition")+"</th><th>"+(ur?"بارش کا امکان":"Rain chance")+"</th></tr>"+rows+"</table>"+
+  '<p class="meta small">'+(ur?"ڈھانچہ اصل weather API جیسا رکھا گیا ہے تاکہ بعد میں اصل ڈیٹا آسانی سے جڑ سکے۔":"Structured like a real weather API response so live data can plug in later.")+"</p>";
+}
+function mandiHTML(city){
+ const ur=lang==="ur", rows=MANDI[city].map(r=>"<tr><td>"+r[0]+"</td><td>Rs "+r[1].toLocaleString("en-PK")+"</td></tr>").join("");
+ return "<h2>"+(ur?"منڈی بھاؤ — ":"Mandi rates — ")+city+"</h2>"+
+  '<div class="sample">SAMPLE / نمونہ بھاؤ — '+SAMPLE_DATE+"<br>"+(ur?"یہ اصل آج کے بھاؤ نہیں۔ فروخت سے پہلے اپنی منڈی سے تصدیق کریں۔":"Not today's real rates. Confirm with your local mandi before selling.")+"</div>"+
+  "<table><tr><th>"+(ur?"جنس":"Commodity")+"</th><th>"+(ur?"فی من (40 کلو)":"Per maund (40 kg)")+"</th></tr>"+rows+"</table>";
+}
+function cropHTML(c){
+ const ur=lang==="ur";
+ return "<h2>"+(ur?c.ur:c.en+" — "+c.ur)+"</h2>"+
+  '<div class="'+(ur?"urdu":"")+'" '+(ur?'dir="rtl" lang="ur"':"")+">"+
+  "<p>🌱 <strong>"+(ur?"بوائی":"Sowing")+":</strong> "+(ur?c.sowUr:c.sowEn)+"</p>"+
+  "<p>💧 <strong>"+(ur?"پانی":"Water")+":</strong> "+(ur?c.waterUr:c.waterEn)+"</p>"+
+  "<p>🧪 <strong>"+(ur?"کھاد":"Fertilizer")+":</strong> "+(ur?c.fertUr:c.fertEn)+"</p></div>"+
+  '<p class="meta small">'+(ur?"عام رہنمائی ہے؛ قسم، مٹی اور علاقے کے حساب سے مقامی زرعی دفتر سے مشورہ کریں۔":"General guidance; consult your local agriculture office for your variety, soil and area.")+"</p>";
+}
+function fertilizerHTML(){
+ const ur=lang==="ur";
+ if(ur)return '<h2>کھاد اور سپرے — عمومی رہنمائی</h2><div class="urdu" dir="rtl" lang="ur">'+
+  "<p>• مٹی کا ٹیسٹ کروائیں — اندازے سے کھاد پیسہ اور فصل دونوں ضائع کرتی ہے۔</p>"+
+  "<p>• یوریا ایک ساتھ ساری نہ ڈالیں؛ قسطوں میں اور آبپاشی کے ساتھ دیں۔</p>"+
+  "<p>• سپرے صرف کیڑا/بیماری نظر آنے پر، درست دوا اور درست مقدار میں کریں۔</p></div>"+
+  '<div class="safety urdu" dir="rtl" lang="ur">⚠️ حفاظت: سپرے کے وقت دستانے اور ماسک پہنیں، ہوا کے رخ کے خلاف سپرے نہ کریں، بچوں اور جانوروں کو دور رکھیں، اور لیبل پر لکھی مقدار و وقفہ ضرور پڑھیں۔ دوا کھانے پینے کی چیزوں سے الگ رکھیں۔</div>';
+ return "<h2>Fertilizer &amp; pesticide — general guidance</h2>"+
+  "<p>• Get a soil test — guessing wastes money and harms the crop.</p>"+
+  "<p>• Do not apply all urea at once; split it and apply with irrigation.</p>"+
+  "<p>• Spray only when pest/disease is actually seen, with the right product and dose.</p>"+
+  '<div class="safety">⚠️ Safety: wear gloves and a mask, never spray against the wind, keep children and animals away, and always follow the label dose and waiting period. Store chemicals away from food.</div>';
+}
+function fallbackHTML(){
+ const ur=lang==="ur";
+ return "<h2>"+(ur?"سمجھ نہیں آیا":"I did not understand that yet")+"</h2>"+
+  '<p class="'+(ur?"urdu":"")+'" '+(ur?'dir="rtl" lang="ur"':"")+">"+
+  (ur?"موسم، منڈی بھاؤ، یا کسی فصل (گندم، کپاس، چاول، گنا، مکئی، سبزیاں) کے بارے میں پوچھیں — اردو، رومن اردو یا انگریزی میں۔ نیچے دیے گئے سوالات بھی آزما سکتے ہیں۔"
+     :"Ask about weather, mandi rates, or a crop (wheat, cotton, rice, sugarcane, maize, vegetables) — in Urdu, Roman Urdu or English. Try the suggested questions.")+"</p>";
+}
+
+function answer(qRaw){
+ const text=(qRaw||"").trim().toLowerCase();
+ if(!text){$("answer").innerHTML=fallbackHTML();return;}
+ const city=cityFrom(text);
+ let html;
+ if(has(text,["weather","موسم","mausam","barish","بارش","rain","garmi","سردی","thand"])) html=weatherHTML(city);
+ else if(has(text,["mandi","منڈی","bhao","bhaoo","بھاؤ","rate","price","قیمت","نرخ"])) html=mandiHTML(city);
+ else if(has(text,["fertilizer","khad","کھاد","urea","یوریا","dap","spray","سپرے","pesticide","دوا"])) html=fertilizerHTML();
+ else{const c=cropFrom(text); html=c?cropHTML(c):fallbackHTML();}
+ $("answer").innerHTML=html;
+}
+
+function renderMandi(){
+ const city=$("city").value, ur=lang==="ur";
+ const rows=MANDI[city].map(r=>"<tr><td>"+r[0]+"</td><td>Rs "+r[1].toLocaleString("en-PK")+"</td></tr>").join("");
+ $("mandiBox").innerHTML='<div class="sample small">SAMPLE — '+SAMPLE_DATE+"</div>"+
+  "<table><tr><th>"+(ur?"جنس":"Commodity")+"</th><th>"+(ur?"فی من":"/ maund")+"</th></tr>"+rows+"</table>";
+}
+function renderCrops(){
+ $("cropList").innerHTML=CROPS.map(c=>'<div class="crop"><h3>'+c.en+' — <span class="urdu" dir="rtl" lang="ur">'+c.ur+'</span></h3>'+
+  '<p class="meta small '+(lang==="ur"?"urdu":"")+'" '+(lang==="ur"?'dir="rtl" lang="ur"':"")+">"+(lang==="ur"?c.sowUr:c.sowEn)+"</p>"+
+  '<button class="chip" data-crop="'+c.id+'" type="button">'+(lang==="ur"?"تفصیل دیکھیں":"View details")+"</button></div>").join("");
+ document.querySelectorAll("[data-crop]").forEach(b=>b.addEventListener("click",()=>{
+   const c=CROPS.find(x=>x.id===b.getAttribute("data-crop"));
+   $("question").value=lang==="ur"?c.ur:c.en; answer($("question").value);
+   window.scrollTo({top:0,behavior:"smooth"});}));
+}
+function renderChips(){
+ const list=lang==="ur"?CHIPS_UR:CHIPS_EN;
+ $("chips").innerHTML="";
+ list.forEach(q=>{const b=document.createElement("button");b.type="button";b.className="chip";b.textContent=q;
+  b.addEventListener("click",()=>{$("question").value=q;answer(q);});$("chips").appendChild(b);});
+}
+function applyLang(){
+ const ur=lang==="ur";
+ document.documentElement.lang=ur?"ur":"en"; document.body.dir=ur?"rtl":"ltr";
+ $("langBtn").textContent=ur?"English":"اردو";
+ $("tagline").textContent=ur?"پاکستان کے کسانوں کے لیے آواز والا مددگار: موسم، منڈی کے بھاؤ اور فصل کی رہنمائی — اردو، رومن اردو یا انگریزی میں پوچھیں。"
+   :"A voice assistant for farmers in Pakistan: weather, mandi rates and crop guidance — ask in Urdu, Roman Urdu or English.";
+ $("honestNote").textContent=ur?"⚠️ موسم اور منڈی کے اعداد نمونہ (sample) ہیں — اصل فیصلے سے پہلے مقامی ذریعے سے تصدیق کریں۔"
+   :"⚠️ Weather and mandi figures are SAMPLE data — confirm locally before real decisions.";
+ $("askLabel").textContent=ur?"اپنا سوال لکھیں یا بولیں":"Type or speak your question";
+ $("voiceBtn").textContent=ur?"🎤 بولیں":"🎤 Speak";
+ $("askBtn").textContent=ur?"پوچھیں ✓":"Ask ✓";
+ $("tryLabel").textContent=ur?"یہ سوالات آزمائیں:":"Try these questions:";
+ $("mandiTitle").textContent=ur?"منڈی بھاؤ (نمونہ)":"Mandi rates (sample)";
+ $("cityLabel").textContent=ur?"شہر چنیں":"Choose city";
+ $("cropsTitle").textContent=ur?"فصلوں کی رہنمائی":"Crop guidance";
+ renderChips();renderMandi();renderCrops();
+ if(!$("answer").innerHTML)answer(ur?"موسم":"weather");
+}
+function showVoice(m){const b=$("voiceMsg");b.hidden=false;b.textContent=m;}
+function speak(){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){showVoice(lang==="ur"
+   ?"اس براؤزر میں آواز سے سوال کرنا دستیاب نہیں۔ Chrome آزمائیں، یا سوال ٹائپ کریں — اردو، رومن اردو یا انگریزی، تینوں چلیں گی۔"
+   :"Voice questions are not available in this browser. Try Chrome, or type — Urdu, Roman Urdu and English all work.");return;}
+ const rec=new SR(); rec.lang=lang==="ur"?"ur-PK":"en-PK"; rec.interimResults=false;
+ showVoice(lang==="ur"?"سن رہا ہوں… بولیں۔":"Listening… speak now.");
+ rec.onresult=e=>{const s=e.results[0][0].transcript;$("question").value=s;answer(s);};
+ rec.onerror=e=>showVoice((lang==="ur"?"آواز نہیں مل سکی":"Voice input failed")+": "+e.error+". "+(lang==="ur"?"ٹائپ کر کے پوچھیں۔":"Please type instead."));
+ try{rec.start();}catch(err){showVoice("Voice could not start: "+err.message);}
+}
+$("askBtn").addEventListener("click",()=>answer($("question").value));
+$("question").addEventListener("keydown",e=>{if(e.key==="Enter")answer($("question").value);});
+$("voiceBtn").addEventListener("click",speak);
+$("city").addEventListener("change",renderMandi);
+$("langBtn").addEventListener("click",()=>{lang=lang==="ur"?"en":"ur";applyLang();answer($("question").value||(lang==="ur"?"موسم":"weather"));});
+$("apiKey").addEventListener("input",e=>{
+ $("apiState").textContent=e.target.value.trim()
+  ?(lang==="ur"?"Key نوٹ کر لی گئی (صرف اس صفحے میں)۔ اصل API جڑنے تک جواب SAMPLE ہی رہے گا۔":"Key noted (this page only). Answers stay SAMPLE until a real API is wired in.")
+  :"";});
+applyLang();
+</script>
+</body>
+</html>
